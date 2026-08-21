@@ -1,0 +1,51 @@
+services:
+  # PHP Web Server Service
+  web:
+    build: .
+    container_name: php_web_app
+    ports:
+      - "5555:80"
+    volumes:
+      - ./src:/var/www/html
+    # Se pasan con los nombres MYSQL_*, no DB_*, a propósito: Laravel lee las
+    # DB_* del entorno y una DB_DATABASE presente acá le gana al
+    # <env name="DB_DATABASE" value=":memory:"> de phpunit.xml (que no tiene
+    # force="true"), así que los tests dejarían de correr en memoria y
+    # escribirían un sqlite en disco. entrypoint.sh las traduce a DB_* dentro
+    # del .env de Laravel, que es donde tienen que vivir.
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?falta MYSQL_DATABASE en .env}
+      MYSQL_USER: ${MYSQL_USER:?falta MYSQL_USER en .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?falta MYSQL_PASSWORD en .env}
+    depends_on:
+      - db
+      - redis
+
+  # MySQL Database Service
+  db:
+    image: mysql:8.0
+    container_name: mysql_database
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?falta MYSQL_DATABASE en .env}
+      MYSQL_USER: ${MYSQL_USER:?falta MYSQL_USER en .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?falta MYSQL_PASSWORD en .env}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  # Redis Service - cache en memoria de disponibilidad (punto 3)
+  redis:
+    image: redis:7-alpine
+    container_name: redis_cache
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  mysql_data:
+  redis_data:

@@ -1,0 +1,5 @@
+.claude/
+CLAUDE.md
+
+# Credenciales de la base (ver .env.example)
+.env
